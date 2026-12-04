@@ -1,8 +1,8 @@
 {
  "halted": false,
- "days": 32,
- "lastDate": "2026-12-02",
- "lastRun": "2026-12-03T00:12:14Z",
+ "days": 33,
+ "lastDate": "2026-12-03",
+ "lastRun": "2026-12-04T00:12:08Z",
  "lane": "D",
  "demo": true,
  "positions_usd": {
@@ -20,8 +20,8 @@
  "usdt": 84930.24,
  "buidl": 0,
  "fills_today": [],
- "paper_equity": 11660.49,
+ "paper_equity": 11661.61,
  "lane_cash": 11638.09,
  "lane_equity": 11638.09,
- "live_vs_paper_pts": -0.19
+ "live_vs_paper_pts": -0.2
 }
