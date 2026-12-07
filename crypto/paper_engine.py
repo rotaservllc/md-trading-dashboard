@@ -22,7 +22,8 @@ FAST = ["Donchian 20/10", "Donchian 30/15", "TSMOM 30"]
 BARBELL = ["Donchian 20/10", "TSMOM 30", "SMA200", "Donchian 100/50"]   # 2 fast + 2 slow (1 Nov barbell test)
 VARIANTS = {"F35": ("fast", 0.35), "F50": ("fast", 0.50), "F70": ("fast", 0.70), "D50": ("all", 0.50), "D00": ("all", None), "B50": ("barbell", 0.50), "B70": ("barbell", 0.70),
             "B50L": ("barbell", 0.50, 1.5), "F50L": ("fast", 0.50, 1.5),   # L = levered via perps up to 1.5x when vol is low (6 Nov test)
-            "B35": ("barbell", 0.35), "X16": ("x16", 0.35), "X3": ("x3", 0.35), "B50V60": ("barbell", 0.50, 1.0, 60)}   # 8 Nov review: X16 = fast3 + Donchian 55/20; X3 = Donchian 55/20 AND SMA200; V60 = 60d vol window
+            "B35": ("barbell", 0.35), "X16": ("x16", 0.35), "X3": ("x3", 0.35), "B50V60": ("barbell", 0.50, 1.0, 60),
+            "F35M": ("f35m", 0.35), "BB40": ("bb40", 0.35), "F35B": ("f35b", 0.35)}   # approved 29 Nov, added 7 Dec: F35M = fast3 + Mom60/SMA100; BB40 = Bollinger 40d k1 alone; F35B = fast3 + BB40   # 8 Nov review: X16 = fast3 + Donchian 55/20; X3 = Donchian 55/20 AND SMA200; V60 = 60d vol window
 UA = {"User-Agent": "Mozilla/5.0"}
 
 def get(url, timeout=40):
@@ -88,7 +89,18 @@ RULES = {
     "SMA100 rising": r_sma100_rising, "Donchian 100/50": lambda c: donchian(c, 100, 50), "Donchian 50/25": lambda c: donchian(c, 50, 25),
     "SMA200": r_sma200, "Donchian 20/10": lambda c: donchian(c, 20, 10), "Donchian 30/15": lambda c: donchian(c, 30, 15), "TSMOM 30": r_tsmom30,
 }
-EXTRA_RULES = {"Donchian 55/20": lambda c: donchian(c, 55, 20)}
+def r_mom_sma(c, n=60, m=100):   # 15 Nov test: close above close n days ago AND above SMA m
+    return [1 if (i >= n and sma(c, m, i) is not None and x > c[i - n] and x > sma(c, m, i)) else 0 for i, x in enumerate(c)]
+def bollinger(c, n=40, k=1.0):   # 22 Nov test: long when close > n-day mean + k std, exit when close < mean
+    p, s = [0] * len(c), 0
+    for i in range(len(c)):
+        if i + 1 >= n:
+            w = c[i - n + 1:i + 1]; mu = sum(w) / n; sd = math.sqrt(sum((x - mu) ** 2 for x in w) / (n - 1))
+            if c[i] > mu + k * sd: s = 1
+            elif c[i] < mu: s = 0
+        p[i] = s
+    return p
+EXTRA_RULES = {"Donchian 55/20": lambda c: donchian(c, 55, 20), "Mom60/SMA100": r_mom_sma, "BB40": bollinger}
 RELSTR = {"B50R": "B50", "F50R": "F50", "B50LR": "B50L", "F50LR": "F50L"}   # 8 Nov: relative-strength tilt, 70/30 toward the coin with the higher trailing 90d return   # 8 Nov review candidates; not part of the 7-rule score
 def analyse(closes):
     i = len(closes) - 1
@@ -103,13 +115,14 @@ def analyse(closes):
     fast = sum(fired[k] for k in FAST) / len(FAST); bar = sum(fired[k] for k in BARBELL) / len(BARBELL)
     x16 = (sum(fired[k] for k in FAST) + xfired["Donchian 55/20"]) / 4
     x3 = 1.0 if (xfired["Donchian 55/20"] and fired["SMA200"]) else 0.0
+    f35m = (sum(fired[k] for k in FAST) + xfired["Mom60/SMA100"]) / 4; bb40 = float(xfired["BB40"]); f35b = (sum(fired[k] for k in FAST) + xfired["BB40"]) / 4
     rets60 = [closes[k] / closes[k - 1] - 1 for k in range(i - 59, i + 1)]; mu60 = sum(rets60) / 60
     rv60 = math.sqrt(sum((r - mu60) ** 2 for r in rets60) / 59) * math.sqrt(365)
     wV = {}
     for name, spec in VARIANTS.items():
         rs, vt = spec[0], spec[1]; cap = spec[2] if len(spec) > 2 else 1.0; volwin = spec[3] if len(spec) > 3 else 30
         rvx = rv60 if volwin == 60 else rv
-        sc = {"fast": fast, "barbell": bar, "x16": x16, "x3": x3}.get(rs, score) * (1.0 if vt is None else min(cap, vt / rvx))
+        sc = {"fast": fast, "barbell": bar, "x16": x16, "x3": x3, "f35m": f35m, "bb40": bb40, "f35b": f35b}.get(rs, score) * (1.0 if vt is None else min(cap, vt / rvx))
         wV[name] = sc
     return dict(close=closes[i], score=score, fast=fast, fired=fired, xfired=xfired, rv=rv, rv60=rv60, scale=scale, hi1y=hi1y, dd=dd,
                 wD=score * scale, wE=score * scale * (0.5 if dd < -PARAMS["drawdownDerisk"] else 1.0), wS=(-scale if score == 0 else 0.0), wV=wV)

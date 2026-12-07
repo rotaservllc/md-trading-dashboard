@@ -14,6 +14,7 @@ LANE_INFO = {  # id: (group, description, backtest OOS 2023-26 CAGR %, max drawd
     "B50R": ("tilt", "Barbell VT50, 90d relative-strength tilt 70/30", 28.8, -27, 1.04), "F50R": ("tilt", "Fast 3 VT50, relative-strength tilt", 28.5, -33, 1.04),
     "B50LR": ("stack", "Barbell VT50, 1.5x cap + tilt (full stack)", 33.6, -29, 1.08), "F50LR": ("stack", "Fast 3 VT50, 1.5x cap + tilt (full stack)", 35.8, -34, 1.13),
     "X16": ("candidate", "Fast 3 + Donchian 55/20, VT35", 26.6, -27, 1.09), "X3": ("candidate", "Donchian 55/20 AND SMA200, VT35", 20.1, -12, 1.08), "B50V60": ("candidate", "Barbell VT50, 60-day vol window", 28.5, -25, 1.06),
+    "F35M": ("candidate", "Fast 3 + Mom60/SMA100, VT35 (from 7 Dec)", 24.7, -22, 1.17), "BB40": ("candidate", "Bollinger 40d k1 alone, VT35 (from 7 Dec)", 28.4, -22, 1.27), "F35B": ("candidate", "Fast 3 + BB40, VT35 (from 7 Dec)", 26.4, -24, 1.22),
     "F50h": ("6h", "Fast 3 VT50 on 6-hour bars", 27.0, -31, 0.99), "B50h": ("6h", "Barbell VT50 on 6-hour bars", 26.3, -28, 0.96),
 }
 LANE_USD = 12000
