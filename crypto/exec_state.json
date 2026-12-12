@@ -1,8 +1,8 @@
 {
  "halted": false,
- "days": 40,
- "lastDate": "2026-12-10",
- "lastRun": "2026-12-11T05:25:58Z",
+ "days": 41,
+ "lastDate": "2026-12-11",
+ "lastRun": "2026-12-12T00:12:14Z",
  "lane": "F35",
  "demo": true,
  "positions_usd": {
@@ -23,6 +23,6 @@
  "lane_switch": "2026-12-09: D -> F35 (January config); live ledger re-based to the F35 paper lane, both flat at the switch",
  "lane_cash": 12033.35,
  "lane_equity": 12033.35,
- "paper_equity": 12034.5,
- "live_vs_paper_pts": -0.01
+ "paper_equity": 12035.65,
+ "live_vs_paper_pts": -0.02
 }
