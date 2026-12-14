@@ -33,7 +33,7 @@ jobs:
           OKX_DEMO_PASSPHRASE: ${{ secrets.OKX_DEMO_PASSPHRASE }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          EXEC_LANE: F35
+          EXEC_LANE: B35
         run: python3 crypto/executor.py
       - name: Commit state
         if: always()
