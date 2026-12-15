@@ -1,8 +1,8 @@
 {
  "halted": false,
- "days": 43,
- "lastDate": "2026-12-13",
- "lastRun": "2026-12-14T00:11:59Z",
+ "days": 44,
+ "lastDate": "2026-12-14",
+ "lastRun": "2026-12-15T00:12:00Z",
  "lane": "B35",
  "demo": true,
  "positions_usd": {
@@ -20,5 +20,9 @@
  "usdt": 84930.24,
  "buidl": 0,
  "fills_today": [],
- "lane_switch": "2026-12-15: F35 -> B35 (Charter v1.2 config, approved 15 Dec); live ledger re-based to the B35 paper lane, both flat at the switch"
+ "lane_switch": "2026-12-15: F35 -> B35 (Charter v1.2 config, approved 15 Dec); live ledger re-based to the B35 paper lane, both flat at the switch",
+ "lane_cash": 11964.72,
+ "lane_equity": 11964.72,
+ "paper_equity": 11964.72,
+ "live_vs_paper_pts": 0.0
 }
