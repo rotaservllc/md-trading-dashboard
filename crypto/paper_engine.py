@@ -23,7 +23,10 @@ BARBELL = ["Donchian 20/10", "TSMOM 30", "SMA200", "Donchian 100/50"]   # 2 fast
 VARIANTS = {"F35": ("fast", 0.35), "F50": ("fast", 0.50), "F70": ("fast", 0.70), "D50": ("all", 0.50), "D00": ("all", None), "B50": ("barbell", 0.50), "B70": ("barbell", 0.70),
             "B50L": ("barbell", 0.50, 1.5), "F50L": ("fast", 0.50, 1.5),   # L = levered via perps up to 1.5x when vol is low (6 Nov test)
             "B35": ("barbell", 0.35), "X16": ("x16", 0.35), "X3": ("x3", 0.35), "B50V60": ("barbell", 0.50, 1.0, 60),
-            "F35M": ("f35m", 0.35), "BB40": ("bb40", 0.35), "F35B": ("f35b", 0.35), "F35S": ("f35s", 0.35)}   # approved 29 Nov, added 7 Dec: F35M = fast3 + Mom60/SMA100; BB40 = Bollinger 40d k1 alone; F35B = fast3 + BB40   # 8 Nov review: X16 = fast3 + Donchian 55/20; X3 = Donchian 55/20 AND SMA200; V60 = 60d vol window
+            "F35M": ("f35m", 0.35), "BB40": ("bb40", 0.35), "F35B": ("f35b", 0.35), "F35S": ("f35s", 0.35)}
+# 17 Dec 2026 prune (Charter v1.2 housekeeping): near-duplicate lanes retired; their last equity is kept in state["retired"] and their history stays in the ledger rows.
+RETIRED = ["F70", "D50", "D00", "B70", "B50L", "F50L", "X16", "X3", "B50V60", "F35B", "B50R", "F50R", "B50LR", "F50LR"]
+VARIANTS = {k: v for k, v in VARIANTS.items() if k not in RETIRED}   # approved 29 Nov, added 7 Dec: F35M = fast3 + Mom60/SMA100; BB40 = Bollinger 40d k1 alone; F35B = fast3 + BB40   # 8 Nov review: X16 = fast3 + Donchian 55/20; X3 = Donchian 55/20 AND SMA200; V60 = 60d vol window
 UA = {"User-Agent": "Mozilla/5.0"}
 
 def get(url, timeout=40):
@@ -109,6 +112,7 @@ def short_latch(c, n_in=20, n_out=10):   # 6 Dec test: 1 after a close below the
     return p
 EXTRA_RULES = {"Donchian 55/20": lambda c: donchian(c, 55, 20), "Mom60/SMA100": r_mom_sma, "BB40": bollinger, "ShortLatch 20/10": short_latch}
 RELSTR = {"B50R": "B50", "F50R": "F50", "B50LR": "B50L", "F50LR": "F50L"}   # 8 Nov: relative-strength tilt, 70/30 toward the coin with the higher trailing 90d return   # 8 Nov review candidates; not part of the 7-rule score
+RELSTR = {k: v for k, v in RELSTR.items() if k not in RETIRED}
 def analyse(closes):
     i = len(closes) - 1
     fired = {k: f(closes)[i] for k, f in RULES.items()}
@@ -200,6 +204,9 @@ def run(force=False, quiet=False, dry=False):
     try: funding = dict(BTC=okx_funding("BTC-USDT-SWAP"), ETH=okx_funding("ETH-USDT-SWAP"))
     except Exception as ex: print("funding", ex, file=sys.stderr); funding_ok = False
     lanes = dict(prev.get("lanes") or {})
+    retired = dict(prev.get("retired") or {})
+    for k in RETIRED:
+        if k in lanes: retired[k] = dict(eq=lanes[k].get("eq"), retiredOn=date); del lanes[k]
     fday = lambda k: ((funding.get(k) or {}).get("day") if funding_ok else None)
     def charge_funding(v, base_w):   # funding on the PREVIOUS day's levered slice (the slice that was actually held), none on a re-mark
         if remark: return
@@ -251,7 +258,7 @@ def run(force=False, quiet=False, dry=False):
     ledger = [r for r in (prev.get("ledger") or []) if r["date"] != date] + [row]
     ledger = ledger[-400:]
     state = dict(lastRun=dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), lastDate=date, src=dict(BTC=btc["src"], ETH=eth["src"]), px=px, rpx=rpx,
-                 analysis=dict(BTC=trim(A["BTC"]), ETH=trim(A["ETH"])), composite=r4(composite), lanes=lanes, ledger=ledger, start=prev.get("start") or date, days=len(ledger))
+                 analysis=dict(BTC=trim(A["BTC"]), ETH=trim(A["ETH"])), composite=r4(composite), lanes=lanes, retired=retired, ledger=ledger, start=prev.get("start") or date, days=len(ledger))
     pD = (prev.get("lanes") or {}).get("D", {}).get("w") or {}
     changed = any(abs(lanes["D"]["w"][k] - pD.get(k, 0)) > 1e-4 for k in ["BTC", "ETH"]) \
         or in_now != ((prev.get("lanes") or {}).get("C", {}).get("in") or {}) or lanes["S"]["w"] != ((prev.get("lanes") or {}).get("S", {}).get("w") or {})
