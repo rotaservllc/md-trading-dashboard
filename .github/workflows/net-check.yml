@@ -1,0 +1,13 @@
+name: net-check
+# One-off reachability check of exchange APIs from a GitHub runner (no keys, public endpoints only).
+on:
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for u in https://api.binance.com/api/v3/time https://testnet.binance.vision/api/v3/time https://api.bybit.com/v5/market/time https://www.okx.com/api/v5/public/time; do
+            echo "$u -> $(curl -s -m 10 -o /tmp/o -w '%{http_code}' $u) $(head -c 100 /tmp/o | tr '\n' ' ')"
+          done
+          curl -s -m 10 https://ipinfo.io/json | grep -E '"(country|region|org)"' || true
