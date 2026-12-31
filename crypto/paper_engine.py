@@ -195,6 +195,8 @@ def run(force=False, quiet=False, dry=False):
     btc, eth = candles("BTC"), candles("ETH")
     date = btc["dates"][-1]
     if eth["dates"][-1] != date: raise RuntimeError(f"candle dates differ: BTC {date} ETH {eth['dates'][-1]} ({btc['src']}/{eth['src']}), not marking")
+    if prev.get("lastDate") and date < prev["lastDate"]:   # 31 Dec 2026 incident: OKX returned 403, the fallback source lagged a day and the engine marked an OLDER bar over a newer one
+        print(f"stale data: latest bar {date} ({btc['src']}/{eth['src']}) is older than the marked {prev['lastDate']}; not marking", file=sys.stderr); return prev
     remark = prev.get("lastDate") == date   # forced re-mark of an already marked day: no second accrual of funding or cash yield
     if not force and remark:
         print("already marked", date); return prev

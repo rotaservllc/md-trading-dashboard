@@ -124,6 +124,12 @@ def main():
     if ex.get("halted"):
         log("HALTED by kill switch; no orders. Edit exec_state.json to resume."); pe.send_telegram("⛔ Crypto executor halted, no orders placed."); return
     st = json.load(open(STATE)); day = st["lastDate"].replace("-", "")
+    # 31 Dec 2026 incident guards: never trade on a state that went backwards or is stale
+    if ex.get("lastDate") and st["lastDate"] < ex["lastDate"] and not dry:
+        log("state date", st["lastDate"], "is older than the last executed date", ex["lastDate"], "; no orders"); pe.send_telegram(f"⚠️ Crypto executor: state.json went backwards ({st['lastDate']} < {ex['lastDate']}). No orders placed."); return
+    age = (dt.datetime.now(dt.timezone.utc).date() - dt.date.fromisoformat(st["lastDate"])).days
+    if age > int(os.environ.get("EXEC_MAX_STATE_AGE_DAYS", "2")) and not dry:
+        log("state is", age, "days old (", st["lastDate"], "); no orders"); pe.send_telegram(f"⚠️ Crypto executor: state.json is {age} days old ({st['lastDate']}). No orders placed."); return
     if ex.get("lastDate") == st["lastDate"] and "--reconcile-only" not in a and not dry:
         log("already executed for", st["lastDate"]); return
     lane = st["lanes"][LANE]; w = lane["w"]; laneUSD = pe.PARAMS["laneUSD"]
@@ -158,6 +164,9 @@ def main():
         else:
             r = work_order(f"{CASH_ASSET}-USDT", "sell", min(need * 1.002, bal.get(CASH_ASSET, 0)), bm, day, dry); log("cash raise", r)
     fills = []
+    booked = set()   # (date, coin, side) already in fills.csv: a rerun that finds its own filled order must not book the cash or the fill twice
+    if os.path.exists(FILLS):
+        with open(FILLS) as f: booked = {(r.get("date"), r.get("coin"), r.get("side")) for r in csv.DictReader(f)}
     for c, side, usd in plan:
         p = px[c]["ask" if side == "buy" else "bid"]; qty = usd / p
         if side == "sell": qty = min(qty, bal.get(c, 0.0))          # never sell more than the available balance (OKX 51008)
@@ -166,6 +175,7 @@ def main():
         slip = ((r["avg"] / r.get("mid", p) - 1) * (1 if side == "buy" else -1) * 1e4) if r.get("avg") else None
         sig_close = st["analysis"][c]["close"] if st.get("analysis") else None
         shortfall = ((r["avg"] / sig_close - 1) * (1 if side == "buy" else -1) * 1e4) if (r.get("avg") and sig_close) else None
+        if (st["lastDate"], c, side) in booked: log(c, side, "already booked for", st["lastDate"], "; not booked again"); continue
         fills.append(dict(date=st["lastDate"], coin=c, side=side, qty=r["filled"], avg_px=r["avg"], mid_at_signal=r.get("mid", p), slippage_bp=None if slip is None else round(slip, 1), path=r["path"], target_usd=round(usd),
                           signal_close=sig_close, shortfall_bp=None if shortfall is None else round(shortfall, 1)))
         if r["filled"]: lane_cash += (-1 if side == "buy" else 1) * r["filled"] * r["avg"]

@@ -19,6 +19,7 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+        with: { ref: main }   # always the newest commit, never the commit of a delayed schedule event
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - name: Mark paper lanes (skips if already marked)

@@ -4,7 +4,7 @@ Run: python3 crypto/tests/test_executor_chaos.py   (exit 1 on any failure). Each
 state.json target, runs executor.main() with time.sleep stubbed, and asserts on orders sent, fills, exec_state and halts."""
 import os, sys, json, types, tempfile, importlib, traceback
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); sys.path.insert(0, ROOT)
-os.environ.update(OKX_DEMO_KEY="k", OKX_DEMO_SECRET="s", OKX_DEMO_PASSPHRASE="p", EXEC_LANE="D")
+os.environ.update(OKX_DEMO_KEY="k", OKX_DEMO_SECRET="s", OKX_DEMO_PASSPHRASE="p", EXEC_LANE="D", EXEC_MAX_STATE_AGE_DAYS="99999")
 import paper_engine as pe
 pe.send_telegram = lambda text: TG.append(text)
 TG = []
@@ -139,6 +139,19 @@ results.append(scenario("lane equity vs paper recorded", dict(USDT=12000.0), 0.2
 # 16. planned order larger than 1.5x lane halts without trading (account not dedicated to the lane)
 results.append(scenario("oversized order halts", dict(USDT=5000.0, BTC=1.0, ETH=1.0), 0.0685, 0.0, expect=lambda f, s, e, tg: (
     assert_(len(f.sent) == 0, "no orders"), assert_(s.get("halted") is True, "halted"), assert_(any("1.5x" in t for t in tg), "telegram reason"))))
+# 31 Dec 2026 incident: a late run marked an older bar over a newer one and the executor traded yesterday's targets
+results.append(scenario("state older than last executed date -> no orders", dict(USDT=9000.0, BTC=0.04), 0.0, 0.0, prev_exec=dict(lastDate="2026-11-12", halted=False, days=3), expect=lambda f, s, e, tg: (
+    assert_(e is None, f"error {e}"), assert_(not f.sent, f"orders were sent: {f.sent}"), assert_(any("went backwards" in t for t in tg), "no backwards alert"))))
+def _stale(f): os.environ["EXEC_MAX_STATE_AGE_DAYS"] = "2"
+results.append(scenario("stale state -> no orders", dict(USDT=9000.0, BTC=0.04), 0.0, 0.0, setup=_stale, expect=lambda f, s, e, tg: (
+    assert_(e is None, f"error {e}"), assert_(not f.sent, f"orders were sent: {f.sent}"), assert_(any("days old" in t for t in tg), "no stale alert"))))
+os.environ["EXEC_MAX_STATE_AGE_DAYS"] = "99999"
+def _booked(f):
+    with open(ex.FILLS, "w") as fh: fh.write("date,coin,side,qty,avg_px,mid_at_signal,slippage_bp,path,target_usd,signal_close,shortfall_bp\n2026-11-11,BTC,buy,0.04,75000,75000,0,post_only,3000,75000,0\n")
+results.append(scenario("fill already booked is not booked twice", dict(USDT=12000.0), 0.25, 0.0, setup=_booked, prev_exec=dict(lastDate="2026-11-10", halted=False, days=3, lane_cash=9000.0), expect=lambda f, s, e, tg: (
+    assert_(e is None, f"error {e}"), assert_(abs(s.get("lane_cash", 0) - 9000.0) < 1, f"lane cash changed to {s.get('lane_cash')}"), assert_(sum(1 for _ in open(ex.FILLS)) == 2, "fill row duplicated"))))
+
+
 n_fail = sum(1 for r in results if not r)
 print(f"\n{len(results) - n_fail} passed, {n_fail} failed")
 sys.exit(1 if n_fail else 0)

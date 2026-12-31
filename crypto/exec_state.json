@@ -1,5 +1,5 @@
 {
- "halted": true,
+ "halted": false,
  "days": 62,
  "lastDate": "2026-12-30",
  "lastRun": "2026-12-31T06:28:27Z",
@@ -19,24 +19,11 @@
  },
  "usdt": 84249.69,
  "buidl": 0,
- "fills_today": [
-  {
-   "date": "2026-12-30",
-   "coin": "BTC",
-   "side": "buy",
-   "qty": 0.01182819,
-   "avg_px": 50016.0,
-   "mid_at_signal": 51189.25,
-   "slippage_bp": -229.2,
-   "path": "post_only",
-   "target_usd": 592,
-   "signal_close": 49997.9,
-   "shortfall_bp": 3.6
-  }
- ],
+ "fills_today": [],
  "lane_switch": "2026-12-15: F35 -> B35 (Charter v1.2 config, approved 15 Dec); live ledger re-based to the B35 paper lane, both flat at the switch",
- "lane_cash": 10695.0,
- "lane_equity": 11412.17,
- "paper_equity": 11961.43,
- "live_vs_paper_pts": -4.58
+ "lane_cash": 11286.6,
+ "lane_equity": 12003.6,
+ "paper_equity": 11984.0,
+ "live_vs_paper_pts": 0.16,
+ "incident": "2026-12-31: a late cron run got HTTP 403 from OKX, the fallback data lagged a day, the paper engine marked 29 Dec over 30 Dec and the executor sold the BTC bought at 00:11. The next run halted on the gap. Fixed same day (engine refuses older bars, executor refuses backwards or stale state, no double booking); state restored, halt cleared by the crypto chat. BTC is re-bought at the next run."
 }
